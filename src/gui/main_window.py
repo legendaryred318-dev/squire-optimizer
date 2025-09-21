@@ -1,17 +1,24 @@
 from PyQt5.QtWidgets import (QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, 
                              QTabWidget, QLabel, QPushButton, QTextEdit, 
-                             QProgressBar, QGroupBox, QGridLayout, QFrame)
+                             QProgressBar, QGroupBox, QGridLayout, QFrame,
+                             QMessageBox)
 from PyQt5.QtCore import QTimer, Qt
 from PyQt5.QtGui import QFont, QColor, QPalette
 
 from core.system_monitor import SystemMonitor
+from core.optimizations import SystemOptimizations
+from utils.config import Config
 
 class MainWindow(QMainWindow):
-    def __init__(self, system_monitor: SystemMonitor):
+    def __init__(self, system_monitor: SystemMonitor, config: Config):
         super().__init__()
         self.system_monitor = system_monitor
+        self.config = config
+        self.optimizer = SystemOptimizations()
+        
         self.setup_ui()
         self.setup_timers()
+        self.connect_signals()
         
     def setup_ui(self):
         """Setup the main window UI"""
@@ -30,7 +37,7 @@ class MainWindow(QMainWindow):
         header_font = QFont("Arial", 16, QFont.Bold)
         header.setFont(header_font)
         header.setAlignment(Qt.AlignCenter)
-        header.setStyleSheet("background-color: #2c3e50; color: white; padding: 10px;")
+        header.setStyleSheet("background-color: #2c3e50; color: white; padding: 10px; border-radius: 5px;")
         main_layout.addWidget(header)
         
         # Create tab widget
@@ -58,6 +65,7 @@ class MainWindow(QMainWindow):
         # CPU Usage
         self.cpu_label = QLabel("CPU: 0%")
         self.cpu_progress = QProgressBar()
+        self.cpu_progress.setMaximum(100)
         stats_layout.addWidget(QLabel("CPU Usage:"), 0, 0)
         stats_layout.addWidget(self.cpu_progress, 0, 1)
         stats_layout.addWidget(self.cpu_label, 0, 2)
@@ -65,6 +73,7 @@ class MainWindow(QMainWindow):
         # Memory Usage
         self.memory_label = QLabel("Memory: 0%")
         self.memory_progress = QProgressBar()
+        self.memory_progress.setMaximum(100)
         stats_layout.addWidget(QLabel("Memory Usage:"), 1, 0)
         stats_layout.addWidget(self.memory_progress, 1, 1)
         stats_layout.addWidget(self.memory_label, 1, 2)
@@ -72,6 +81,7 @@ class MainWindow(QMainWindow):
         # Disk Usage
         self.disk_label = QLabel("Disk: 0%")
         self.disk_progress = QProgressBar()
+        self.disk_progress.setMaximum(100)
         stats_layout.addWidget(QLabel("Disk Usage:"), 2, 0)
         stats_layout.addWidget(self.disk_progress, 2, 1)
         stats_layout.addWidget(self.disk_label, 2, 2)
@@ -94,10 +104,13 @@ class MainWindow(QMainWindow):
         layout.addWidget(actions_group)
         
         # System info display
+        info_group = QGroupBox("🖥️ System Information")
+        info_layout = QVBoxLayout(info_group)
         self.system_info_text = QTextEdit()
         self.system_info_text.setReadOnly(True)
-        layout.addWidget(QLabel("🖥️ System Information:"))
-        layout.addWidget(self.system_info_text)
+        info_layout.addWidget(self.system_info_text)
+        
+        layout.addWidget(info_group)
         
         self.tab_widget.addTab(dashboard_tab, "📊 Dashboard")
         
@@ -106,8 +119,20 @@ class MainWindow(QMainWindow):
         optimization_tab = QWidget()
         layout = QVBoxLayout(optimization_tab)
         
-        # Placeholder for optimization content
-        layout.addWidget(QLabel("Optimization tools will be here"))
+        # Optimization buttons
+        clean_btn = QPushButton("Clean Temporary Files")
+        clean_btn.clicked.connect(self.on_clean_temp_files)
+        
+        network_btn = QPushButton("Optimize Network")
+        network_btn.clicked.connect(self.on_optimize_network)
+        
+        power_btn = QPushButton("Set High Performance Power Plan")
+        power_btn.clicked.connect(self.on_set_power_plan)
+        
+        layout.addWidget(clean_btn)
+        layout.addWidget(network_btn)
+        layout.addWidget(power_btn)
+        layout.addStretch()
         
         self.tab_widget.addTab(optimization_tab, "⚡ Optimizations")
         
@@ -116,8 +141,12 @@ class MainWindow(QMainWindow):
         gaming_tab = QWidget()
         layout = QVBoxLayout(gaming_tab)
         
-        # Placeholder for gaming content
-        layout.addWidget(QLabel("Gaming optimizations will be here"))
+        layout.addWidget(QLabel("🎮 Gaming optimizations coming soon!"))
+        layout.addWidget(QLabel("Features will include:"))
+        layout.addWidget(QLabel("• Game-specific optimizations"))
+        layout.addWidget(QLabel("• Performance profiling"))
+        layout.addWidget(QLabel("• Latency reduction"))
+        layout.addStretch()
         
         self.tab_widget.addTab(gaming_tab, "🎮 Gaming")
         
@@ -126,8 +155,12 @@ class MainWindow(QMainWindow):
         system_tab = QWidget()
         layout = QVBoxLayout(system_tab)
         
-        # Placeholder for system info
-        layout.addWidget(QLabel("Detailed system information will be here"))
+        layout.addWidget(QLabel("📋 Detailed system information coming soon!"))
+        layout.addWidget(QLabel("Features will include:"))
+        layout.addWidget(QLabel("• Process manager"))
+        layout.addWidget(QLabel("• Service manager"))
+        layout.addWidget(QLabel("• Startup programs"))
+        layout.addStretch()
         
         self.tab_widget.addTab(system_tab, "🖥️ System Info")
         
@@ -139,6 +172,12 @@ class MainWindow(QMainWindow):
         
         # Initial update
         self.update_system_stats()
+        
+    def connect_signals(self):
+        """Connect button signals"""
+        self.clean_btn.clicked.connect(self.on_clean_temp_files)
+        self.optimize_btn.clicked.connect(self.on_optimize_system)
+        self.game_btn.clicked.connect(self.on_gaming_mode)
         
     def update_system_stats(self):
         """Update system statistics display"""
@@ -185,7 +224,7 @@ class MainWindow(QMainWindow):
             .info-table {{ border-collapse: collapse; width: 100%; }}
             .info-table th, .info-table td {{ padding: 8px; text-align: left; border-bottom: 1px solid #ddd; }}
             .info-table th {{ background-color: #f2f2f2; }}
-            .section-header {{ background-color: #2c3e50; color: white; padding: 5px; margin-top: 15px; }}
+            .section-header {{ background-color: #2c3e50; color: white; padding: 5px; margin-top: 15px; border-radius: 3px; }}
         </style>
         
         <div class='section-header'>System Information</div>
@@ -200,8 +239,8 @@ class MainWindow(QMainWindow):
         <table class='info-table'>
             <tr><th>Physical Cores</th><td>{cpu['physical_cores']}</td></tr>
             <tr><th>Logical Cores</th><td>{cpu['total_cores']}</td></tr>
-            <tr><th>Current Frequency</th><td>{cpu['current_frequency']} MHz</td></tr>
-            <tr><th>Max Frequency</th><td>{cpu['max_frequency']} MHz</td></tr>
+            <tr><th>Current Frequency</th><td>{cpu['current_frequency']}</td></tr>
+            <tr><th>Max Frequency</th><td>{cpu['max_frequency']}</td></tr>
         </table>
         
         <div class='section-header'>Memory Information</div>
@@ -213,3 +252,35 @@ class MainWindow(QMainWindow):
         """
         
         return html
+        
+    def on_clean_temp_files(self):
+        """Handle clean temp files button click"""
+        result = self.optimizer.clean_temp_files()
+        if result['status'] == 'success':
+            QMessageBox.information(self, "Success", 
+                                  f"Cleaned {result['cleaned_files']} temporary files!")
+        else:
+            QMessageBox.information(self, "Info", "No temporary files to clean.")
+            
+    def on_optimize_network(self):
+        """Handle optimize network button click"""
+        result = self.optimizer.optimize_network()
+        QMessageBox.information(self, "Network Optimization", result['message'])
+        
+    def on_set_power_plan(self):
+        """Handle set power plan button click"""
+        result = self.optimizer.set_high_performance_power_plan()
+        QMessageBox.information(self, "Power Plan", result['message'])
+        
+    def on_optimize_system(self):
+        """Handle optimize system button click"""
+        # Run multiple optimizations
+        self.on_clean_temp_files()
+        self.on_optimize_network()
+        self.on_set_power_plan()
+        QMessageBox.information(self, "System Optimized", "System optimization completed!")
+        
+    def on_gaming_mode(self):
+        """Handle gaming mode button click"""
+        self.on_set_power_plan()
+        QMessageBox.information(self, "Gaming Mode", "Gaming mode activated! 🎮")

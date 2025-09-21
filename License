@@ -1,0 +1,14 @@
+
+## 16. install.bat
+```batch
+@echo off
+echo Installing Squire Optimizer dependencies...
+echo.
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+echo.
+echo Installation complete!
+echo Run: python run.py
+pause
