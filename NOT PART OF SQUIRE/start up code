@@ -1,0 +1,21 @@
+import sys
+from PyQt5.QtWidgets import QApplication, QWidget, QLabel, QVBoxLayout
+
+# Minimal app class
+class OptimizerApp(QWidget):
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("FrameSurge Test Window")
+        self.setGeometry(300, 300, 400, 200)
+
+        layout = QVBoxLayout()
+        label = QLabel("✅ PyQt5 is working! FrameSurge will be built from here.")
+        layout.addWidget(label)
+        self.setLayout(layout)
+
+# Run the app
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = OptimizerApp()
+    window.show()
+    sys.exit(app.exec_())
