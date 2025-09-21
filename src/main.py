@@ -2,12 +2,13 @@ import sys
 import logging
 from PyQt5.QtWidgets import QApplication, QMessageBox
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont
+from PyQt5.QtGui import QFont, QColor
 
-from gui.main_window import MainWindow
-from utils.logger import setup_logging
-from utils.config import Config
-from core.system_monitor import SystemMonitor
+# Use relative imports within the src package
+from .gui.main_window import MainWindow
+from .utils.logger import setup_logging
+from .utils.config import Config
+from .core.system_monitor import SystemMonitor
 
 class SquireOptimizerApp:
     def __init__(self):
@@ -77,3 +78,8 @@ class SquireOptimizerApp:
             logging.error(f"Application error: {e}")
             QMessageBox.critical(None, "Error", f"Application error: {e}")
             return 1
+
+# This allows running python -m src.main
+if __name__ == "__main__":
+    app = SquireOptimizerApp()
+    sys.exit(app.run())
