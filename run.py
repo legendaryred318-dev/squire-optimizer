@@ -5,6 +5,7 @@ Squire Optimizer - Main Entry Point
 import sys
 import os
 import ctypes
+import traceback
 
 def is_admin():
     """Check if running as administrator"""
@@ -13,16 +14,29 @@ def is_admin():
     except:
         return False
 
+def run_as_admin():
+    """Relaunch the program with admin rights"""
+    if is_admin():
+        return True
+    
+    # Re-run the program with admin rights
+    script = os.path.abspath(__file__)
+    ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{script}"', None, 1)
+    return False
+
 def main():
     """Main application entry point"""
     try:
-        # Check if running as admin
+        # Check if running as admin, if not, relaunch
         if not is_admin():
-            print("⚠️  Please run as Administrator for full functionality!")
-            print("   Right-click and select 'Run as administrator'")
-            response = input("Continue with limited functionality? (y/N): ")
-            if response.lower() != 'y':
-                return
+            print("🛡️  Squire Optimizer requires administrator privileges")
+            print("   to perform system optimizations.")
+            response = input("Relaunch as administrator now? (Y/n): ").strip().lower()
+            if response in ['', 'y', 'yes']:
+                run_as_admin()
+                return  # Exit current instance
+            else:
+                print("⚠️  Running with limited functionality...")
         
         # Add src to Python path and import
         src_path = os.path.join(os.path.dirname(__file__), 'src')
@@ -34,7 +48,6 @@ def main():
         
     except Exception as e:
         print(f"❌ Error starting application: {e}")
-        import traceback
         traceback.print_exc()
         input("Press Enter to exit...")
 

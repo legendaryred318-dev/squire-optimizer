@@ -100,10 +100,12 @@ class MainWindow(QMainWindow):
         self.clean_btn = QPushButton("🧹 Clean Temp Files")
         self.optimize_btn = QPushButton("⚡ Optimize System")
         self.game_btn = QPushButton("🎮 Gaming Mode")
+        self.services_btn = QPushButton("🔧 Disable Services")  # NEW BUTTON
         
         actions_layout.addWidget(self.clean_btn)
         actions_layout.addWidget(self.optimize_btn)
         actions_layout.addWidget(self.game_btn)
+        actions_layout.addWidget(self.services_btn)  # ADDED
         
         layout.addWidget(actions_group)
         
@@ -133,9 +135,13 @@ class MainWindow(QMainWindow):
         power_btn = QPushButton("Set High Performance Power Plan")
         power_btn.clicked.connect(self.on_set_power_plan)
         
+        disable_services_btn = QPushButton("Disable Unnecessary Services")  # NEW
+        disable_services_btn.clicked.connect(self.on_disable_services)  # NEW
+        
         layout.addWidget(clean_btn)
         layout.addWidget(network_btn)
         layout.addWidget(power_btn)
+        layout.addWidget(disable_services_btn)  # ADDED
         layout.addStretch()
         
         self.tab_widget.addTab(optimization_tab, "⚡ Optimizations")
@@ -145,7 +151,19 @@ class MainWindow(QMainWindow):
         gaming_tab = QWidget()
         layout = QVBoxLayout(gaming_tab)
         
-        layout.addWidget(QLabel("🎮 Gaming optimizations coming soon!"))
+        # Add gaming-specific buttons
+        gaming_mode_btn = QPushButton("🎮 Activate Gaming Mode")
+        gaming_mode_btn.clicked.connect(self.on_gaming_mode)
+        
+        valorant_btn = QPushButton("🎯 Valorant Optimizations")
+        cs2_btn = QPushButton("🔫 CS2 Optimizations")
+        fortnite_btn = QPushButton("🏰 Fortnite Optimizations")
+        
+        layout.addWidget(gaming_mode_btn)
+        layout.addWidget(QLabel("Game-specific optimizations (coming soon):"))
+        layout.addWidget(valorant_btn)
+        layout.addWidget(cs2_btn)
+        layout.addWidget(fortnite_btn)
         layout.addStretch()
         
         self.tab_widget.addTab(gaming_tab, "🎮 Gaming")
@@ -156,6 +174,10 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(system_tab)
         
         layout.addWidget(QLabel("📋 Detailed system information coming soon!"))
+        layout.addWidget(QLabel("Features will include:"))
+        layout.addWidget(QLabel("• Process manager"))
+        layout.addWidget(QLabel("• Service manager"))
+        layout.addWidget(QLabel("• Startup programs"))
         layout.addStretch()
         
         self.tab_widget.addTab(system_tab, "🖥️ System Info")
@@ -174,6 +196,7 @@ class MainWindow(QMainWindow):
         self.clean_btn.clicked.connect(self.on_clean_temp_files)
         self.optimize_btn.clicked.connect(self.on_optimize_system)
         self.game_btn.clicked.connect(self.on_gaming_mode)
+        self.services_btn.clicked.connect(self.on_disable_services)  # NEW CONNECTION
         
     def update_system_stats(self):
         """Update system statistics display"""
@@ -249,24 +272,47 @@ class MainWindow(QMainWindow):
         
         return html
         
+    # ===== OPTIMIZATION METHODS =====
+    
     def on_clean_temp_files(self):
         """Handle clean temp files button click"""
         result = self.optimizer.clean_temp_files()
         if result['status'] == 'success':
             QMessageBox.information(self, "Success", 
-                                  f"Cleaned {result['cleaned_files']} temporary files!")
+                                  f"Cleaned {result['cleaned_files']} temporary files! ({result['cleaned_size_mb']} MB)")
+        elif result['status'] == 'error':
+            QMessageBox.warning(self, "Admin Required", result['message'])
         else:
             QMessageBox.information(self, "Info", "No temporary files to clean.")
             
     def on_optimize_network(self):
         """Handle optimize network button click"""
         result = self.optimizer.optimize_network()
-        QMessageBox.information(self, "Network Optimization", result['message'])
+        if result['status'] == 'error':
+            QMessageBox.warning(self, "Admin Required", result['message'])
+        else:
+            message = "Network optimization completed!\n\n" + "\n".join(result['results'])
+            QMessageBox.information(self, "Network Optimization", message)
         
     def on_set_power_plan(self):
         """Handle set power plan button click"""
         result = self.optimizer.set_high_performance_power_plan()
         QMessageBox.information(self, "Power Plan", result['message'])
+        
+    def on_disable_services(self):
+        """Handle disable services button click"""
+        result = self.optimizer.disable_unnecessary_services()
+        if result['status'] == 'success':
+            message = "Services optimized:\n" + "\n".join(result['results'])
+            QMessageBox.information(self, "Services Optimized", message)
+        else:
+            QMessageBox.warning(self, "Admin Required", result['message'])
+        
+    def on_gaming_mode(self):
+        """Handle gaming mode button click"""
+        result = self.optimizer.gaming_optimizations()
+        message = "Gaming optimizations applied:\n" + "\n".join(result['optimizations'])
+        QMessageBox.information(self, "Gaming Mode Activated", message)
         
     def on_optimize_system(self):
         """Handle optimize system button click"""
@@ -275,8 +321,3 @@ class MainWindow(QMainWindow):
         self.on_optimize_network()
         self.on_set_power_plan()
         QMessageBox.information(self, "System Optimized", "System optimization completed!")
-        
-    def on_gaming_mode(self):
-        """Handle gaming mode button click"""
-        self.on_set_power_plan()
-        QMessageBox.information(self, "Gaming Mode", "Gaming mode activated! 🎮")
