@@ -3,13 +3,13 @@ import os
 import logging
 from PyQt5.QtWidgets import QApplication, QMessageBox
 from PyQt5.QtCore import Qt
-from PyQt5.QtGui import QFont, QColor
+from PyQt5.QtGui import QFont
 
-# Add the src directory to Python path for absolute imports
-SRC_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, SRC_DIR)
+# Add the current directory to Python path
+current_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, current_dir)
 
-# Now use absolute imports
+# Now import using absolute paths
 from gui.main_window import MainWindow
 from utils.logger import setup_logging
 from utils.config import Config
@@ -20,7 +20,6 @@ class SquireOptimizerApp:
         self.app = QApplication(sys.argv)
         self.main_window = None
         self.system_monitor = SystemMonitor()
-        self.config = Config()
         
         # Setup application
         self.setup_application()
@@ -49,7 +48,7 @@ class SquireOptimizerApp:
         
     def create_main_window(self):
         """Create and setup main window"""
-        self.main_window = MainWindow(self.system_monitor, self.config)
+        self.main_window = MainWindow(self.system_monitor)
         self.main_window.show()
         
     def run(self):
@@ -62,7 +61,6 @@ class SquireOptimizerApp:
             QMessageBox.critical(None, "Error", f"Application error: {e}")
             return 1
 
-# This allows running python -m src.main
 if __name__ == "__main__":
     app = SquireOptimizerApp()
     sys.exit(app.run())
