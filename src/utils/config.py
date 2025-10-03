@@ -1,40 +1,69 @@
 import json
 import os
-from pathlib import Path
+from typing import Dict, Any
 
 class Config:
     def __init__(self):
-        self.config_path = Path.home() / ".squire_optimizer" / "config.json"
-        self.config_path.parent.mkdir(exist_ok=True)
-        self.settings = self.load_config()
-        
-    def load_config(self):
-        """Load configuration from file"""
-        if self.config_path.exists():
-            try:
-                with open(self.config_path, 'r', encoding='utf-8') as f:
-                    return json.load(f)
-            except json.JSONDecodeError:
-                return self.default_config()
-        return self.default_config()
+        self.config_file = os.path.join(os.path.expanduser("~"), ".squire_config.json")
+        self.config = self.load_config()
     
-    def default_config(self):
-        """Return default configuration"""
+    def load_config(self) -> Dict[str, Any]:
+        """Load configuration from file"""
+        try:
+            if os.path.exists(self.config_file):
+                with open(self.config_file, 'r') as f:
+                    return json.load(f)
+        except Exception:
+            pass
+        
+        # Return default configuration
         return {
-            'theme': 'light',
-            'language': 'en',
-            'auto_update': True,
-            'backup_before_changes': True,
-            'log_level': 'INFO',
-            'check_for_updates': True
+            "theme": "medieval",
+            "language": "en",
+            "auto_update": True,
+            "minimize_to_tray": False,
+            "start_with_windows": False,
+            "gaming_mode": {
+                "auto_activate": False,
+                "games": []
+            },
+            "optimizations": {
+                "clean_temp_files": True,
+                "optimize_network": True,
+                "set_high_performance": True
+            }
         }
     
     def save_config(self):
         """Save configuration to file"""
         try:
-            with open(self.config_path, 'w', encoding='utf-8') as f:
-                json.dump(self.settings, f, indent=4, ensure_ascii=False)
-            return True
+            with open(self.config_file, 'w') as f:
+                json.dump(self.config, f, indent=4)
         except Exception as e:
             print(f"Error saving config: {e}")
-            return False
+    
+    def get(self, key: str, default=None):
+        """Get configuration value"""
+        keys = key.split('.')
+        value = self.config
+        
+        for k in keys:
+            if isinstance(value, dict) and k in value:
+                value = value[k]
+            else:
+                return default
+        
+        return value
+    
+    def set(self, key: str, value: Any):
+        """Set configuration value"""
+        keys = key.split('.')
+        config = self.config
+        
+        for k in keys[:-1]:
+            if k not in config:
+                config[k] = {}
+            config = config[k]
+        
+        config[keys[-1]] = value
+        self.save_config()

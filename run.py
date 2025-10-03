@@ -1,55 +1,51 @@
 #!/usr/bin/env python3
-"""
-Squire Optimizer - Main Entry Point
-"""
+"""Main entry point - smart migration bridge"""
 import sys
 import os
-import ctypes
-import traceback
 
-def is_admin():
-    """Check if running as administrator"""
-    try:
-        return ctypes.windll.shell32.IsUserAnAdmin()
-    except:
-        return False
 
-def run_as_admin():
-    """Relaunch the program with admin rights"""
-    if is_admin():
-        return True
-    
-    # Re-run the program with admin rights
-    script = os.path.abspath(__file__)
-    ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, f'"{script}"', None, 1)
+def should_use_cli():
+    """Determine if we should use new CLI or old GUI"""
+    # Use CLI if command line arguments are provided
+    if len(sys.argv) > 1:
+        first_arg = sys.argv[1]
+        if not first_arg.endswith('.py') and first_arg not in ['--help', '-h']:
+            return True
     return False
 
+
 def main():
-    """Main application entry point"""
-    try:
-        # Check if running as admin, if not, relaunch
-        if not is_admin():
-            print("🛡️  Squire Optimizer requires administrator privileges")
-            print("   to perform system optimizations.")
-            response = input("Relaunch as administrator now? (Y/n): ").strip().lower()
-            if response in ['', 'y', 'yes']:
-                run_as_admin()
-                return  # Exit current instance
-            else:
-                print("⚠️  Running with limited functionality...")
-        
-        # Add src to Python path and import
-        src_path = os.path.join(os.path.dirname(__file__), 'src')
+    print("Squire Optimizer - Migration Bridge")
+
+    # Ensure src is importable
+    src_path = os.path.join(os.path.dirname(__file__), 'src')
+    if src_path not in sys.path:
         sys.path.insert(0, src_path)
-        
-        from main import SquireOptimizerApp
-        app = SquireOptimizerApp()
-        sys.exit(app.run())
-        
+
+    if should_use_cli():
+        print("Using new CLI system...")
+        try:
+            from squire.cli import main as cli_main  # type: ignore
+            return cli_main(sys.argv[1:])
+        except Exception as e:
+            print(f"CLI system not ready: {e}")
+            print("Falling back to GUI...")
+
+    # Fall back to original GUI in old_code
+    print("Launching legacy GUI...")
+    try:
+        from PyQt5.QtWidgets import QApplication  # type: ignore
+        sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'old_code'))
+        from main import MainWindow  # type: ignore
+
+        app = QApplication(sys.argv)
+        window = MainWindow()
+        window.show()
+        return app.exec_()
     except Exception as e:
-        print(f"❌ Error starting application: {e}")
-        traceback.print_exc()
-        input("Press Enter to exit...")
+        print(f"Failed to launch GUI: {e}")
+        return 1
+
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

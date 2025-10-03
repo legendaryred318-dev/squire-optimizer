@@ -1,0 +1,56 @@
+{
+  "Minecraft_Balanced_Gaming": {
+    "fps_target": 60,
+    "power_mode": "balanced",
+    "process_priority": "above_normal",
+    "optimizations": [
+      "optimized_fps",
+      "balanced_power",
+      "java_optimize",
+      "render_optimize"
+    ],
+    "description": "Great performance with good efficiency",
+    "icon": "\ud83c\udfae"
+  },
+  "Roblox_Balanced_Gaming": {
+    "fps_target": 120,
+    "power_mode": "balanced",
+    "process_priority": "above_normal",
+    "optimizations": [
+      "optimized_fps",
+      "balanced_power",
+      "java_optimize",
+      "render_optimize",
+      "network_optimize"
+    ],
+    "description": "Great performance with good efficiency",
+    "icon": "\ud83c\udfae"
+  },
+  "Aimlabs_Balanced_Gaming": {
+    "fps_target": 144,
+    "power_mode": "balanced",
+    "process_priority": "above_normal",
+    "optimizations": [
+      "optimized_fps",
+      "balanced_power",
+      "java_optimize",
+      "render_optimize",
+      "network_optimize",
+      "low_latency",
+      "max_performance"
+    ],
+    "description": "Great performance with good efficiency",
+    "icon": "\ud83c\udfae"
+  },
+  "Test_Custom": {
+    "fps_target": 120,
+    "power_mode": "balanced",
+    "process_priority": "above_normal",
+    "optimizations": [
+      "custom_fps",
+      "balanced_power"
+    ],
+    "description": "Custom test profile",
+    "icon": "\u2699\ufe0f"
+  }
+}

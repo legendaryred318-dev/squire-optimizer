@@ -1,7 +1,7 @@
 import winreg
 import os
-import subprocess
 import psutil
+import subprocess
 from typing import Dict, List
 
 class GameOptimizations:
@@ -28,7 +28,7 @@ class GameOptimizations:
             return {'status': 'error', 'message': f'Registry error: {e}'}
         
         return {'status': 'success', 'optimizations': optimizations}
-    
+
     def optimize_minecraft(self) -> Dict[str, str]:
         """Minecraft-specific optimizations"""
         optimizations = []
@@ -51,7 +51,7 @@ class GameOptimizations:
             return {'status': 'error', 'message': f'Minecraft optimization error: {e}'}
         
         return {'status': 'success', 'optimizations': optimizations}
-    
+
     def optimize_roblox(self) -> Dict[str, str]:
         """Roblox-specific optimizations"""
         optimizations = []
@@ -77,7 +77,7 @@ class GameOptimizations:
             return {'status': 'error', 'message': f'Roblox optimization error: {e}'}
         
         return {'status': 'success', 'optimizations': optimizations}
-    
+
     def set_game_mode(self, enable: bool):
         """Enable/disable Windows Game Mode"""
         try:

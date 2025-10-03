@@ -87,6 +87,33 @@ class SystemMonitor:
             'system': {'os': 'Windows', 'hostname': 'Unknown'},
         }
     
+    def get_basic_system_info(self):
+        """Get basic system info that's guaranteed to work"""
+        try:
+            return {
+                'cpu': {
+                    'cpu_usage': psutil.cpu_percent(interval=1),
+                    'physical_cores': psutil.cpu_count(logical=False) or 1,
+                    'total_cores': psutil.cpu_count(logical=True) or 1,
+                },
+                'memory': {
+                    'percentage': psutil.virtual_memory().percent,
+                    'used_gb': round(psutil.virtual_memory().used / (1024**3), 1),
+                    'total_gb': round(psutil.virtual_memory().total / (1024**3), 1),
+                },
+                'system': {
+                    'os': 'Windows',
+                    'status': 'Normal'
+                }
+            }
+        except Exception as e:
+            # Fallback that always works
+            return {
+                'cpu': {'cpu_usage': 0},
+                'memory': {'percentage': 0},
+                'system': {'os': 'Windows', 'status': 'Basic mode'}
+            }
+
     def get_running_processes(self, sort_by='cpu_percent', limit=20):
         """Get list of running processes"""
         try:

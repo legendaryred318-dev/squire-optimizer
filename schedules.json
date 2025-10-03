@@ -1,0 +1,41 @@
+{
+  "Evening Gaming_1759342918.722206": {
+    "id": "Evening Gaming_1759342918.722206",
+    "name": "Evening Gaming",
+    "profile": "gaming",
+    "game": null,
+    "schedule_type": "daily",
+    "time": "18:00",
+    "days": [],
+    "enabled": true,
+    "last_run": null,
+    "next_run": "2025-10-02T18:00:00"
+  },
+  "Work Hours_1759342918.724459": {
+    "id": "Work Hours_1759342918.724459",
+    "name": "Work Hours",
+    "profile": "balanced",
+    "game": null,
+    "schedule_type": "daily",
+    "time": "09:00",
+    "days": [],
+    "enabled": true,
+    "last_run": null,
+    "next_run": "2025-10-02T09:00:00"
+  },
+  "Weekend Gaming_1759342918.726242": {
+    "id": "Weekend Gaming_1759342918.726242",
+    "name": "Weekend Gaming",
+    "profile": "gaming",
+    "game": null,
+    "schedule_type": "weekly",
+    "time": "10:00",
+    "days": [
+      "saturday",
+      "sunday"
+    ],
+    "enabled": true,
+    "last_run": null,
+    "next_run": null
+  }
+}

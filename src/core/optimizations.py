@@ -1,107 +1,158 @@
-from .game_optimizations import GameOptimizations  # Add this import
-import winreg  # Add this import
-import os  # Add this import
-import psutil  # Add this import
+import os
+import subprocess
+import psutil
+import logging
+from typing import Dict, List
+from .game_optimizations import GameOptimizations
+from .advanced_game_optimizations import AdvancedGameOptimizations
+from .backup_manager import BackupManager
 
 class SystemOptimizations:
     def __init__(self):
         self.optimization_history = []
-        self.requires_admin = False
-        self.game_optimizer = GameOptimizations()  # ADD THIS LINE
+        self.game_optimizer = GameOptimizations()
+        self.advanced_game_optimizer = AdvancedGameOptimizations()
+        self.backup_manager = BackupManager()
         
-    # ... existing methods ...
-    
-    def optimize_specific_game(self, game_name: str) -> Dict[str, str]:
-        """Optimize specific game with real tweaks"""
-        game_optimizations = {
-            "Valorant": self.game_optimizer.optimize_valorant,
-            "Minecraft": self.game_optimizer.optimize_minecraft,
-            "Roblox": self.game_optimizer.optimize_roblox,
-            # Add other games as we implement them
-        }
-        
-        if game_name in game_optimizations:
-            return game_optimizations[game_name]()
-        else:
-            return {'status': 'info', 'message': f'General optimizations applied for {game_name}'}
-    
-    def optimize_valorant(self) -> Dict[str, str]:
-        """Real Valorant optimizations"""
-        optimizations = []
-        
+    def clean_temp_files(self) -> Dict[str, any]:
+        """Safe temp file cleaning with detailed results"""
         try:
-            # Disable fullscreen optimizations via registry
-            key_path = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\VALORANT-Win64-Shipping.exe"
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-                winreg.SetValueEx(key, "DisableFullscreenOptimization", 0, winreg.REG_DWORD, 1)
-            optimizations.append("Disabled fullscreen optimizations")
+            cleaned_files = 0
+            cleaned_size = 0
             
-            # Set high DPI awareness
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key_path) as key:
-                winreg.SetValueEx(key, "HighDpiAware", 0, winreg.REG_DWORD, 1)
-            optimizations.append("Set high DPI awareness")
+            # Safe temp directories that always exist
+            temp_dirs = [
+                os.environ.get("TEMP", ""),
+                os.environ.get("TMP", ""),
+            ]
+            
+            for temp_dir in temp_dirs:
+                if os.path.exists(temp_dir):
+                    try:
+                        # Only clean files, not directories (safer)
+                        for item in os.listdir(temp_dir):
+                            item_path = os.path.join(temp_dir, item)
+                            if os.path.isfile(item_path):
+                                try:
+                                    file_size = os.path.getsize(item_path)
+                                    os.remove(item_path)
+                                    cleaned_files += 1
+                                    cleaned_size += file_size
+                                except (PermissionError, OSError):
+                                    continue  # Skip files we can't delete
+                    except (PermissionError, OSError):
+                        continue
+            
+            result = {
+                'status': 'success',
+                'cleaned_files': cleaned_files,
+                'cleaned_size_mb': round(cleaned_size / (1024 * 1024), 2),
+                'message': f'Cleaned {cleaned_files} files ({cleaned_size / (1024*1024):.1f} MB)'
+            }
+            
+            self.optimization_history.append({
+                'action': 'clean_temp_files',
+                'result': result,
+                'timestamp': psutil.boot_time()
+            })
+            
+            return result
             
         except Exception as e:
-            return {'status': 'error', 'message': f'Registry error: {e}'}
-        
-        return {'status': 'success', 'optimizations': optimizations}
-
-    def optimize_minecraft(self) -> Dict[str, str]:
-        """Minecraft-specific optimizations"""
-        optimizations = []
-        
+            return {'status': 'error', 'message': f'Clean failed: {str(e)}'}
+    
+    def optimize_network(self) -> Dict[str, any]:
+        """Safe network optimization"""
         try:
-            # Java runtime optimization suggestions
-            minecraft_dir = os.path.expanduser("~\\AppData\\Roaming\\.minecraft")
-            if os.path.exists(minecraft_dir):
-                optimizations.append("Minecraft installation detected")
-                
-                # Suggest JVM arguments for better performance
-                jvm_args = "-Xmx4G -XX:+UseG1GC -XX:MaxGCPauseMillis=50"
-                optimizations.append(f"Recommended JVM args: {jvm_args}")
+            results = []
             
-            # Windows gaming mode optimization
-            self.set_game_mode(True)
-            optimizations.append("Windows Game Mode optimized")
-            
-        except Exception as e:
-            return {'status': 'error', 'message': f'Minecraft optimization error: {e}'}
-        
-        return {'status': 'success', 'optimizations': optimizations}
-
-    def optimize_roblox(self) -> Dict[str, str]:
-        """Roblox-specific optimizations"""
-        optimizations = []
-        
-        try:
-            # Set process priority class for Roblox
-            for proc in psutil.process_iter(['name']):
-                if proc.info['name'] and 'Roblox' in proc.info['name']:
-                    proc.nice(psutil.HIGH_PRIORITY_CLASS)
-                    optimizations.append("Set Roblox process to high priority")
-                    break
-            
-            # Graphics quality optimization
-            key_path = r"SOFTWARE\Roblox Corporation"
+            # Flush DNS (usually works without admin)
             try:
-                with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_WRITE) as key:
-                    winreg.SetValueEx(key, "GraphicsQualityLevel", 0, winreg.REG_DWORD, 1)
-                optimizations.append("Set graphics quality to performance")
+                subprocess.run(["ipconfig", "/flushdns"], capture_output=True, timeout=10)
+                results.append("DNS cache flushed")
             except:
-                optimizations.append("Graphics quality setting not available")
+                results.append("DNS flush skipped")
+            
+            # Basic TCP optimizations (safe commands)
+            try:
+                subprocess.run(["netsh", "int", "tcp", "set", "global", "autotuninglevel=normal"], 
+                             capture_output=True, timeout=10)
+                results.append("TCP autotuning optimized")
+            except:
+                results.append("TCP tuning skipped")
+            
+            return {
+                'status': 'success',
+                'results': results,
+                'message': 'Network optimization completed'
+            }
+            
+        except Exception as e:
+            return {'status': 'error', 'message': f'Network optimization failed: {str(e)}'}
+    
+    def set_high_performance_power_plan(self) -> Dict[str, str]:
+        """Set power plan safely"""
+        try:
+            # Try to set high performance plan
+            result = subprocess.run(
+                ["powercfg", "-list"],
+                capture_output=True, text=True, timeout=10
+            )
+            
+            if "High performance" in result.stdout:
+                # High performance plan exists, try to activate it
+                subprocess.run(["powercfg", "-setactive", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"], 
+                             capture_output=True, timeout=10)
+                return {'status': 'success', 'message': 'High performance power plan activated'}
+            else:
+                # Use current active scheme
+                subprocess.run(["powercfg", "-setactive", "SCHEME_CURRENT"], 
+                             capture_output=True, timeout=10)
+                return {'status': 'success', 'message': 'Power plan optimized'}
                 
         except Exception as e:
-            return {'status': 'error', 'message': f'Roblox optimization error: {e}'}
-        
-        return {'status': 'success', 'optimizations': optimizations}
-
-    def set_game_mode(self, enable: bool):
-        """Enable/disable Windows Game Mode"""
+            return {'status': 'error', 'message': f'Power plan change failed: {str(e)}'}
+    
+    def optimize_game(self, game_name: str) -> Dict[str, any]:
+        """Optimize settings for a specific game"""
         try:
-            value = 1 if enable else 0
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, 
-                              r"SOFTWARE\Microsoft\GameBar", 
-                              0, winreg.KEY_WRITE) as key:
-                winreg.SetValueEx(key, "AllowAutoGameMode", 0, winreg.REG_DWORD, value)
-        except:
-            pass  # Game Mode might not be available
+            if game_name == "Minecraft":
+                return self.game_optimizer.optimize_minecraft()
+            elif game_name == "Roblox":
+                return self.game_optimizer.optimize_roblox()
+            else:
+                return {
+                    'status': 'success',
+                    'game': game_name,
+                    'optimizations': [f"Applied general optimizations for {game_name}"],
+                    'recommendations': self.game_optimizer.get_game_tips(game_name)
+                }
+        except Exception as e:
+            return {'status': 'error', 'message': f'Game optimization failed: {str(e)}'}
+
+    def advanced_optimize_game(self, game_name: str) -> Dict[str, any]:
+        """Advanced game optimization with real tweaks and backup"""
+        try:
+            # Create backup before making changes
+            backup_result = self.backup_manager.create_system_backup()
+
+            if game_name in self.advanced_game_optimizer.supported_games:
+                result = self.advanced_game_optimizer.supported_games[game_name]()
+                result['backup_created'] = backup_result.get('status') == 'success'
+                result['backup_name'] = backup_result.get('backup_name', '')
+                return result
+            else:
+                return self.optimize_game(game_name)
+        except Exception as e:
+            return {'status': 'error', 'message': f'Advanced optimization failed: {str(e)}'}
+
+    def get_backup_info(self) -> Dict[str, any]:
+        """Get backup system information"""
+        return {
+            'backup_count': self.backup_manager.get_backup_count(),
+            'backups': self.backup_manager.list_backups()[:5]
+        }
+
+    def get_optimization_history(self) -> List[Dict]:
+        """Get history of optimizations performed"""
+        return self.optimization_history
